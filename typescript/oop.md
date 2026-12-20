@@ -18,7 +18,8 @@ Most examples use one **payment system**, so you can see how the topics connect.
 12. [Polymorphism](#12-polymorphism)
 13. [Static](#13-static)
 14. [Full Example: Payment System](#14-full-example-payment-system)
-15. [Quick Revision](#15-quick-revision)
+15. [Most Used Combinations](#15-most-used-combinations)
+16. [Quick Revision](#16-quick-revision)
 
 ---
 
@@ -720,7 +721,80 @@ The payment logic in `pay()` does not change.
 
 ---
 
-## 15. Quick Revision
+## 15. Most Used Combinations
+
+Which one can go with which, starting with the most used in NestJS.
+
+| # | Combination | Keyword | Where you see it in NestJS |
+|---|---|---|---|
+| 1 | Class → interface | `implements` | `CanActivate`, `OnModuleInit`, `PipeTransform`, `NestInterceptor`, `NestMiddleware`, `ExceptionFilter` |
+| 2 | Class → normal class | `extends` | Custom exceptions, `PartialType(CreateUserDto)`, `PassportStrategy(Strategy)` |
+| 3 | Class → abstract class | `extends` | `StripeGateway extends PaymentGateway`, base repositories |
+| 4 | Interface → interface | `extends` | `Admin extends User` |
+| 5 | Class → class + interface | `extends` + `implements` | A gateway that can also refund |
+
+```ts
+// 1. Class → interface: follow a contract
+@Injectable()
+export class CacheService implements OnModuleInit {
+  onModuleInit(): void {
+    console.log('cache ready');
+  }
+}
+
+// 2. Class → normal class: reuse ready code
+export class OrderNotFoundException extends NotFoundException {
+  constructor(id: number) {
+    super(`Order ${id} not found`);
+  }
+}
+
+// 3. Class → abstract class: reuse code and fill in the missing part
+export abstract class PaymentGateway {
+  abstract pay(amount: number): string;
+}
+
+@Injectable()
+export class StripeGateway extends PaymentGateway {
+  pay(amount: number): string {
+    return `stripe_${amount}`;
+  }
+}
+
+// 4. Interface → interface: build a bigger type from a smaller one
+interface User {
+  id: number;
+}
+
+interface Admin extends User {
+  role: string;
+}
+
+// 5. Both: extends comes first, then implements
+interface Refundable {
+  refund(id: string): void;
+}
+
+@Injectable()
+export class RazorpayGateway extends PaymentGateway implements Refundable {
+  pay(amount: number): string {
+    return `razorpay_${amount}`;
+  }
+
+  refund(id: string): void {}
+}
+```
+
+**Easy way to remember:**
+- Same kind (class → class, interface → interface) → `extends`
+- Class → interface → `implements`
+- An interface can never `implements` anything, because it has no code.
+
+[⬆ Topics](#topics)
+
+---
+
+## 16. Quick Revision
 
 | Topic | One line | NestJS use |
 |---|---|---|
